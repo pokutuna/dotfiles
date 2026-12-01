@@ -26,7 +26,6 @@ browser-context
 commit
 create-pr
 design-doc
-# disk-cleanup
 # empirical-prompt-tuning
 fix-ci
 fix-review
