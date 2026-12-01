@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# 過去に AI に説明、要約、調査を頼んだ結果の文書を探して読む。
+# 文書は読むだけで、変更も移動もしない。
+#
+# 使い方:
+#   library list                  全文書の一覧 (パス, 題名, 要旨)
+#   library search <pattern>...   本文に pattern をすべて含む文書の一覧 (大文字小文字を区別しない)
+#   library text <path>           文書の本文をテキストで出力する (path は list のパス)
+set -euo pipefail
+
+# 探すディレクトリ。増やすときはここに足す。
+# list のパスは「ディレクトリ名/ファイル」になるので、ディレクトリ名は重複させない。
+DIRS=(
+  "$HOME/Library/CloudStorage/Dropbox/library/explains"
+  "$HOME/Library/CloudStorage/Dropbox/library/ml-readings"
+)
+
+usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+# 引数のファイルそれぞれについて「パス<TAB>題名<TAB>要旨」を出力する
+summarize() {
+  [ $# -eq 0 ] && return 0
+  LIBRARY_DIRS="$(printf '%s\n' "${DIRS[@]}")" perl -CSD -0777 -ne '
+    BEGIN { @dirs = split /\n/, $ENV{LIBRARY_DIRS} }
+    my ($t, $l) = ("", "");
+    if ($ARGV =~ /\.html$/) {
+      ($t) = /<title>(.*?)<\/title>/s;
+      ($l) = /<p class="dg-lede">(.*?)<\/p>/s;
+    } else {
+      ($t) = /^#\s+(.+)$/m;
+      ($l) = /^#[^\n]*\n+((?:[^#\n][^\n]*\n?)+)/m;
+    }
+    for ($t, $l) {
+      $_ //= "";
+      s/<[^>]+>//g; s/&amp;/&/g; s/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g;
+      s/\s+/ /g; s/^ | $//g;
+    }
+    $l = substr($l, 0, 160) . "\x{2026}" if length($l) > 160;
+    my $p = $ARGV;
+    for my $d (@dirs) {
+      (my $parent = $d) =~ s{/[^/]+$}{};
+      last if $p =~ s{^\Q$parent\E/}{} && $p =~ m{^[^/]+/};
+    }
+    print "$p\t$t\t$l\n";
+  ' "$@"
+}
+
+all_files() {
+  local existing=()
+  for d in "${DIRS[@]}"; do [ -d "$d" ] && existing+=("$d"); done
+  [ ${#existing[@]} -eq 0 ] && return 0
+  fd -t f -e html -e md . "${existing[@]}" | sort
+}
+
+# 「ディレクトリ名/ファイル」を絶対パスに戻す
+resolve() {
+  local name="${1%%/*}" rest="${1#*/}"
+  for d in "${DIRS[@]}"; do
+    if [ "$(basename "$d")" = "$name" ]; then echo "$d/$rest"; return 0; fi
+  done
+  echo "$1"
+}
+
+cmd="${1:-}"
+[ -n "$cmd" ] && shift
+case "$cmd" in
+  list)
+    mapfile -t files < <(all_files)
+    summarize "${files[@]}"
+    ;;
+  search)
+    [ $# -eq 0 ] && usage 1
+    mapfile -t files < <(all_files)
+    for pat in "$@"; do
+      [ ${#files[@]} -eq 0 ] && break
+      mapfile -t files < <(rg -l -i -- "$pat" "${files[@]}" | sort || true)
+    done
+    summarize "${files[@]}"
+    ;;
+  text)
+    [ $# -ne 1 ] && usage 1
+    path="$1"
+    [ -f "$path" ] || path="$(resolve "$1")"
+    case "$path" in
+      *.html) textutil -convert txt -stdout "$path" ;;
+      *) cat "$path" ;;
+    esac
+    ;;
+  -h|--help) usage ;;
+  *) usage 1 ;;
+esac

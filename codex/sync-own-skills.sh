@@ -34,6 +34,7 @@ git-commit-agent
 handover
 # improve-claude-md
 # japanese-tech-writing
+knowledge-library
 # memory-cleaner
 mo-it
 offload-subagent
