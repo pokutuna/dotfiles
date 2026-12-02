@@ -98,9 +98,11 @@ delivery = "herdr"
 claude = "off"
 
 [experimental]
-# prefix 中だけ ASCII 入力に切り替える。
-# Google 日本語入力がオンのまま prefix キーを押すと取りこぼす問題を回避する。
-switch_ascii_input_source_in_prefix = true
+# prefix 中だけ ASCII 入力に切り替える設定。
+# Google 日本語入力がオンのまま prefix キーを押すと取りこぼす問題は 0.9.5 (#5255) で直った。
+# 有効にすると、戻すときの TISSelectInputSource が失敗して
+# メニューバーの表示 (あ/A) と実際の入力モードがずれることがあるので無効にしている。
+switch_ascii_input_source_in_prefix = false
 
 # TUI が自前でカーソルを描くと Google 日本語入力の候補ウィンドウが追従しなくなるので、
 # フォーカス中のペインのカーソルを外側のターミナルに見せる。
