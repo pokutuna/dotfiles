@@ -1,0 +1,10 @@
+# GNU nano の設定 (~/.config/nano/nanorc)
+# macOS 付属の /usr/bin/nano (UW PICO) は UTF-8 に対応しておらず全角文字で表示が崩れるので、
+# Homebrew の GNU nano を使う (brew install nano)。
+
+# nano 8.0 から ^F/^B が検索に変わったので、PICO と同じカーソル移動に戻す。
+# 書き方は nanorc(5) に載っているもの。
+bind ^F forward main
+bind ^B back main
+bind M-F formatter main
+bind M-B linter main
