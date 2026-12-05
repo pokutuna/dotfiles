@@ -1,10 +1,13 @@
 {
   "theme": "dark",
   "defaultProvider": "google-vertex",
-  "defaultModel": "gemini-3.1-flash-lite",
+  "defaultModel": "gemini-3.5-flash-lite",
   "defaultThinkingLevel": "high",
-  "lastChangelogVersion": "1.4.0",
+  "lastChangelogVersion": "1.8.0",
   "packages": [
     "npm:@pokutuna/pi-google-genai"
-  ]
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:@pokutuna/pi-google-genai\",\"scope\":\"user\"}": "0.2.0"
+  }
 }
